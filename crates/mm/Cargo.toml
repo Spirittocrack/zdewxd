@@ -1,0 +1,39 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+[package]
+name = "hivedex-mm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "hivedex-mm"
+path = "src/main.rs"
+
+[dependencies]
+hivedex-protocol.workspace = true
+hivedex-engine.workspace = true
+anyhow.workspace = true
+axum.workspace = true
+bs58.workspace = true
+clap.workspace = true
+hex.workspace = true
+getrandom = "0.2"
+redb.workspace = true
+reqwest.workspace = true
+ripemd.workspace = true
+ruint.workspace = true
+secp256k1.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

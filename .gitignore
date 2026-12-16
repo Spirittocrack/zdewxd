@@ -1,0 +1,10 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+/target
+**/*.rs.bk
+*.redb
+*.db
+.DS_Store
+.env
+data/
+sdk-ts/node_modules/
+sdk-ts/dist/

@@ -1,0 +1,23 @@
+# Replace `rpc.example.com` with your node's real domain (DNS A/AAAA record pointing here);
+# Caddy then obtains and renews a Let's Encrypt certificate automatically.
+# For a local test without a domain, use `:80` instead (plain HTTP, no HSTS).
+#
+# Rate limiting: hivedexd enforces per-client-IP limits itself (HIVEDEX_RATE_LIMIT_RPS /
+# HIVEDEX_RATE_LIMIT_BURST, HIVEDEX_WS_MAX_PER_IP). Caddy sets X-Forwarded-For to the real
+# client address, so run hivedexd with HIVEDEX_TRUST_PROXY=true behind this proxy (the compose
+# file does) and never expose hivedexd's public port directly while that is set.
+rpc.example.com {
+    request_body {
+        max_size 64KB
+    }
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+        Cross-Origin-Resource-Policy "cross-origin"
+        -Server
+    }
+    reverse_proxy hivedexd:8080
+}

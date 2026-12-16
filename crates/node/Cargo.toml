@@ -1,0 +1,30 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+[package]
+name = "hivedex-node"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "hivedexd"
+path = "src/main.rs"
+
+[dependencies]
+hivedex-protocol.workspace = true
+hivedex-engine.workspace = true
+hivedex-hive-rpc.workspace = true
+hivedex-api.workspace = true
+axum.workspace = true
+bs58.workspace = true
+hex.workspace = true
+reqwest.workspace = true
+ripemd.workspace = true
+secp256k1.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+clap.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+serde.workspace = true
+serde_json.workspace = true

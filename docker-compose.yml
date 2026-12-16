@@ -1,0 +1,278 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+services:
+  hivedexd:
+    build: .
+    container_name: hivedexd
+    restart: unless-stopped
+    environment:
+      HIVEDEX_DATA_DIR: /data
+      HIVEDEX_BIND: 0.0.0.0:8080
+      # Mainnet genesis. `0` is DEV ONLY: a fresh volume starts at the current LIB and forks from mainnet state.
+      HIVEDEX_GENESIS_BLOCK: ${HIVEDEX_GENESIS_BLOCK:-112549930}
+      HIVEDEX_BATCH_SIZE: ${HIVEDEX_BATCH_SIZE:-100}
+      HIVEDEX_POLL_MS: ${HIVEDEX_POLL_MS:-2000}
+      HIVEDEX_HISTORY_DAYS: ${HIVEDEX_HISTORY_DAYS:-7}
+      # Distinct Hive RPC endpoints that must return identical blocks before they are applied.
+      HIVEDEX_RPC_QUORUM: ${HIVEDEX_RPC_QUORUM:-2}
+      # Public port is only reachable through Caddy, which sets X-Forwarded-For.
+      HIVEDEX_TRUST_PROXY: ${HIVEDEX_TRUST_PROXY:-true}
+      HIVEDEX_RATE_LIMIT_RPS: ${HIVEDEX_RATE_LIMIT_RPS:-20}
+      HIVEDEX_RATE_LIMIT_BURST: ${HIVEDEX_RATE_LIMIT_BURST:-40}
+      HIVEDEX_WS_MAX_PER_IP: ${HIVEDEX_WS_MAX_PER_IP:-8}
+      # Unthrottled listener for the bots below; private compose network only (not published).
+      HIVEDEX_INTERNAL_BIND: 0.0.0.0:8081
+      # Hive account that broadcasts `node.announce` for this node; required for node rewards
+      # (the public /v1/challenge answers only for this account).
+      HIVEDEX_OPERATOR_ACCOUNT: ${HIVEDEX_OPERATOR_ACCOUNT:-}
+      # Optional: Posting-only WIF key file (0400 under ./secrets/) for automatic 6h `node.heartbeat`.
+      # Active and Owner keys are rejected at startup; leave empty for a 100% keyless node.
+      HIVEDEX_POSTING_KEY_FILE: ${HIVEDEX_POSTING_KEY_FILE:-}
+      HIVEDEX_POSTING_KEY: ${HIVEDEX_POSTING_KEY:-}
+      HIVEDEX_HEARTBEAT_INTERVAL_BLOCKS: ${HIVEDEX_HEARTBEAT_INTERVAL_BLOCKS:-7200}
+    volumes:
+      - hivedex_data:/data
+      - ./secrets:/run/secrets:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    mem_limit: 512m
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: hivedex-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - hivedexd
+    mem_limit: 256m
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  # Opt-in self-hosted Rust Market Maker & 1-Click Intent Solver (`hivedex-mm`, disabled by default!).
+  # Uses ONLY the operator's own Hive account & HIVE float — zero custody of user funds.
+  # Start with: docker compose --profile mm up -d --build
+  mm-bot:
+    build: .
+    entrypoint: ["/usr/local/bin/hivedex-mm"]
+    container_name: hivedex-mm-bot
+    profiles: ["mm"]
+    restart: unless-stopped
+    environment:
+      HIVEDEX_RPC_URL: http://hivedexd:8081
+      HIVE_API_NODES: ${HIVE_API_NODES:-https://api.hive.blog,https://api.deathwing.me,https://api.openhive.network}
+      MM_ACCOUNT: ${MM_ACCOUNT:-}
+      MM_ACTIVE_KEY: ${MM_ACTIVE_KEY:-}
+      MM_ACTIVE_KEY_FILE: ${MM_ACTIVE_KEY_FILE:-}
+      MM_CONFIG: ${MM_CONFIG:-}
+      MM_TOKEN: ${MM_TOKEN:-}
+      MM_TOKENS: ${MM_TOKENS:-}
+      MM_CURVE_ENABLED: ${MM_CURVE_ENABLED:-true}
+      MM_LIMIT_BIDS_ENABLED: ${MM_LIMIT_BIDS_ENABLED:-false}
+      MM_BUYBACK_TOKEN: ${MM_BUYBACK_TOKEN:-}
+      MM_BUYBACK_INTERVAL_SECS: ${MM_BUYBACK_INTERVAL_SECS:-900}
+      MM_BUYBACK_PCT_BPS: ${MM_BUYBACK_PCT_BPS:-100}
+      MM_BUYBACK_MIN_HIVE: ${MM_BUYBACK_MIN_HIVE:-0.100}
+      MM_BUYBACK_MAX_PREMIUM_BPS: ${MM_BUYBACK_MAX_PREMIUM_BPS:-2500}
+      MM_BUYBACK_MAX_PRICE_HIVE: ${MM_BUYBACK_MAX_PRICE_HIVE:-}
+      MM_BUYBACK_DAILY_CAP_HIVE: ${MM_BUYBACK_DAILY_CAP_HIVE:-100.000}
+      MM_BUYBACK_BURN_BPS: ${MM_BUYBACK_BURN_BPS:-7500}
+      MM_BUYBACK_STAKER_BPS: ${MM_BUYBACK_STAKER_BPS:-1000}
+      MM_BUYBACK_NODE_BPS: ${MM_BUYBACK_NODE_BPS:-1000}
+      MM_BUYBACK_USAGE_BPS: ${MM_BUYBACK_USAGE_BPS:-500}
+      MM_BUYBACK_POINTS_URL: ${MM_BUYBACK_POINTS_URL:-}
+      MM_BUYBACK_DIST_INTERVAL_SECS: ${MM_BUYBACK_DIST_INTERVAL_SECS:-14400}
+      MM_BUYBACK_MIN_DIST_TOKENS: ${MM_BUYBACK_MIN_DIST_TOKENS:-1.0}
+      MM_LADDER_LEVELS: ${MM_LADDER_LEVELS:-10}
+      MM_SPREAD_BPS: ${MM_SPREAD_BPS:-100}
+      MM_MAX_RANGE_BPS: ${MM_MAX_RANGE_BPS:-2000}
+      MM_MAX_SPREAD_BPS: ${MM_MAX_SPREAD_BPS:-1000}
+      MM_INVENTORY_SKEW_BPS: ${MM_INVENTORY_SKEW_BPS:-400}
+      MM_REPRICE_DRIFT_BPS: ${MM_REPRICE_DRIFT_BPS:-150}
+      MM_VIRTUAL_HIVE: ${MM_VIRTUAL_HIVE:-100}
+      MM_VIRTUAL_TOKENS: ${MM_VIRTUAL_TOKENS:-100000}
+      MM_ORDER_SELL_TOKENS: ${MM_ORDER_SELL_TOKENS:-0}
+      MM_MAX_SINGLE_BUY_HIVE: ${MM_MAX_SINGLE_BUY_HIVE:-50.000}
+      MM_DAILY_BUY_CAP_HIVE: ${MM_DAILY_BUY_CAP_HIVE:-250.000}
+      MM_AUTO_LIST_NEW_TOKENS: ${MM_AUTO_LIST_NEW_TOKENS:-false}
+      MM_AUTO_SEED_HIVE: ${MM_AUTO_SEED_HIVE:-50.000}
+      MM_FUND_ALLOWLIST: ${MM_FUND_ALLOWLIST:-}
+      MM_SOLVER_URL: ${MM_SOLVER_URL:-}
+      MM_AUTO_REFUND_FAILED_FILLS: ${MM_AUTO_REFUND_FAILED_FILLS:-true}
+      MM_PROFIT_SPLIT_ENABLED: ${MM_PROFIT_SPLIT_ENABLED:-false}
+      MM_PROFIT_COMPOUND_BPS: ${MM_PROFIT_COMPOUND_BPS:-3334}
+      MM_PROFIT_BUYBACK_ACCOUNT: ${MM_PROFIT_BUYBACK_ACCOUNT:-}
+      MM_PROFIT_BUYBACK_BPS: ${MM_PROFIT_BUYBACK_BPS:-3333}
+      MM_PROFIT_OPERATOR_ACCOUNT: ${MM_PROFIT_OPERATOR_ACCOUNT:-}
+      MM_PROFIT_OPERATOR_BPS: ${MM_PROFIT_OPERATOR_BPS:-3333}
+      MM_PROFIT_MIN_HIVE: ${MM_PROFIT_MIN_HIVE:-1.000}
+      MM_PROFIT_RESERVE_HIVE: ${MM_PROFIT_RESERVE_HIVE:-0.000}
+      MM_PROFIT_SPLIT_INTERVAL_SECS: ${MM_PROFIT_SPLIT_INTERVAL_SECS:-14400}
+      MM_DRY_RUN: ${MM_DRY_RUN:-false}
+      MM_POLL_MS: ${MM_POLL_MS:-3000}
+      MM_PORT: 8090
+      MM_STATE_DIR: /mm-state
+    ports:
+      - "127.0.0.1:8090:8090"
+    volumes:
+      - mm_bot_state:/mm-state
+      - ./mm-config:/mm-config:ro
+      - ./secrets:/run/secrets:ro
+    depends_on:
+      - hivedexd
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8090/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    mem_limit: 64m
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "25m"
+        max-file: "3"
+
+  # Dedicated TWAP Buyback & 75/10/15 Distribution Worker for `@hive-swap-fees` -> `SWAP`.
+  # Start with: docker compose --profile mm --profile buyback up -d
+  buyback-bot:
+    build: .
+    image: hivedex-mm-bot:latest
+    entrypoint: ["/usr/local/bin/hivedex-mm"]
+    container_name: hivedex-buyback-bot
+    profiles: ["buyback"]
+    restart: unless-stopped
+    environment:
+      HIVEDEX_RPC_URL: http://hivedexd:8081
+      HIVE_API_NODES: ${HIVE_API_NODES:-https://api.hive.blog,https://api.deathwing.me,https://api.openhive.network}
+      MM_ACCOUNT: ${BUYBACK_ACCOUNT:-hive-swap-fees}
+      MM_ACTIVE_KEY: ${BUYBACK_ACTIVE_KEY:-}
+      MM_ACTIVE_KEY_FILE: ${BUYBACK_ACTIVE_KEY_FILE:-}
+      MM_CURVE_ENABLED: "false"
+      MM_BUYBACK_TOKEN: ${MM_BUYBACK_TOKEN:-SWAP}
+      MM_BUYBACK_INTERVAL_SECS: ${MM_BUYBACK_INTERVAL_SECS:-900}
+      MM_BUYBACK_PCT_BPS: ${MM_BUYBACK_PCT_BPS:-100}
+      MM_BUYBACK_MIN_HIVE: ${MM_BUYBACK_MIN_HIVE:-0.100}
+      MM_BUYBACK_MAX_PREMIUM_BPS: ${MM_BUYBACK_MAX_PREMIUM_BPS:-2500}
+      MM_BUYBACK_MAX_PRICE_HIVE: ${MM_BUYBACK_MAX_PRICE_HIVE:-}
+      MM_BUYBACK_DAILY_CAP_HIVE: ${MM_BUYBACK_DAILY_CAP_HIVE:-100.000}
+      MM_BUYBACK_BURN_BPS: ${MM_BUYBACK_BURN_BPS:-7500}
+      MM_BUYBACK_STAKER_BPS: ${MM_BUYBACK_STAKER_BPS:-1000}
+      MM_BUYBACK_NODE_BPS: ${MM_BUYBACK_NODE_BPS:-1000}
+      MM_BUYBACK_USAGE_BPS: ${MM_BUYBACK_USAGE_BPS:-500}
+      # Leave empty to use hivedexd's deterministic on-chain `/v1/leaderboard/usage` endpoint.
+      MM_BUYBACK_POINTS_URL: ${MM_BUYBACK_POINTS_URL:-}
+      MM_BUYBACK_DIST_INTERVAL_SECS: ${MM_BUYBACK_DIST_INTERVAL_SECS:-14400}
+      MM_BUYBACK_MIN_DIST_TOKENS: ${MM_BUYBACK_MIN_DIST_TOKENS:-1.0}
+      MM_DRY_RUN: ${BUYBACK_DRY_RUN:-false}
+      MM_PORT: 8091
+      MM_STATE_DIR: /mm-state
+    ports:
+      - "127.0.0.1:8091:8091"
+    volumes:
+      - buyback_bot_state:/mm-state
+      - ./secrets:/run/secrets:ro
+    depends_on:
+      - hivedexd
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8091/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    mem_limit: 64m
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "25m"
+        max-file: "3"
+
+  # Dedicated Frontend/Partner Fee Sweeper & HIVE Forwarder (e.g. `@crypt0gnome-fees` -> HIVE -> `@crypt0gnome`).
+  # FEE_SWEEPER_FORWARD_TO also takes a Lightning address (`user@domain`), paid in BTC through v4v.app for a fee
+  # of about 3.1% + 50 sats per payout: raise FEE_SWEEPER_MIN_FORWARD_HIVE to 100 or so to keep that small.
+  # Start with: docker compose --profile mm --profile buyback --profile fee-sweeper up -d
+  fee-sweeper:
+    build: .
+    image: hivedex-mm-bot:latest
+    entrypoint: ["/usr/local/bin/hivedex-mm"]
+    container_name: hivedex-fee-sweeper
+    profiles: ["fee-sweeper"]
+    restart: unless-stopped
+    environment:
+      HIVEDEX_RPC_URL: http://hivedexd:8081
+      HIVE_API_NODES: ${HIVE_API_NODES:-https://api.hive.blog,https://api.deathwing.me,https://api.openhive.network}
+      MM_ACCOUNT: ${FEE_SWEEPER_ACCOUNT:-}
+      MM_ACTIVE_KEY: ${FEE_SWEEPER_ACTIVE_KEY:-}
+      MM_ACTIVE_KEY_FILE: ${FEE_SWEEPER_ACTIVE_KEY_FILE:-}
+      MM_CURVE_ENABLED: "false"
+      MM_FEE_SWEEP_FORWARD_TO: ${FEE_SWEEPER_FORWARD_TO:-}
+      MM_FEE_SWEEP_MIN_FORWARD_HIVE: ${FEE_SWEEPER_MIN_FORWARD_HIVE:-1.000}
+      MM_FEE_SWEEP_RESERVE_HIVE: ${FEE_SWEEPER_RESERVE_HIVE:-0.000}
+      MM_FEE_SWEEP_FORWARD_INTERVAL_SECS: ${FEE_SWEEPER_FORWARD_INTERVAL_SECS:-300}
+      MM_FEE_SWEEP_EXCLUDE_TOKENS: ${FEE_SWEEPER_EXCLUDE_TOKENS:-}
+      MM_DRY_RUN: ${FEE_SWEEPER_DRY_RUN:-false}
+      MM_PORT: 8092
+      MM_STATE_DIR: /mm-state
+    ports:
+      - "127.0.0.1:8092:8092"
+    volumes:
+      - fee_sweeper_state:/mm-state
+      - ./secrets:/run/secrets:ro
+    depends_on:
+      - hivedexd
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8092/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    mem_limit: 64m
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "25m"
+        max-file: "3"
+
+volumes:
+  hivedex_data:
+  caddy_data:
+  caddy_config:
+  mm_bot_state:
+  buyback_bot_state:
+  fee_sweeper_state:

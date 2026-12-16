@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/CryptoGnome/hivedex/security/advisories/new
+    about: Report security bugs privately — NEVER open a public issue for exploits or fund-safety bugs.
+  - name: Documentation & Specs
+    url: https://www.hive-swap.com/docs
+    about: Protocol docs, op schemas, node setup, market maker guide, and API reference.
+  - name: Community Discussions
+    url: https://github.com/CryptoGnome/hivedex/discussions
+    about: Ask questions, discuss protocol ideas, or coordinate with node operators.
+  - name: Discord Community
+    url: https://discord.gg/H5sZuCP9Fy
+    about: Chat live with the HiveSwap / HiveDEX community and node operators.

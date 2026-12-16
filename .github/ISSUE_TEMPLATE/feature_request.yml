@@ -1,0 +1,39 @@
+name: Feature Request / Protocol Proposal
+description: Suggest an improvement, new API endpoint, or L2 protocol enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What problem does this solve for traders, token creators, market makers, or node operators?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design
+      description: Describe the API, op schema, or behavior you want to see.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: consensus
+    attributes:
+      label: Does this change L2 consensus / state transitions?
+      options:
+        - "No — RPC, bot, tooling, or docs only"
+        - "Yes — requires activation-block-gated consensus upgrade"
+        - "Unsure"
+    validations:
+      required: true
+
+  - type: textarea
+    id: risks
+    attributes:
+      label: Economic / Security Considerations (optional)
+      description: Any potential abuse vectors, griefing surfaces, or replay/performance impacts.
+    validations:
+      required: false

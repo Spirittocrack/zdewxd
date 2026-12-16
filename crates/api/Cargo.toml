@@ -1,0 +1,25 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+[package]
+name = "hivedex-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+hivedex-protocol.workspace = true
+hivedex-engine.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+axum.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["net", "io-util"] }
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+

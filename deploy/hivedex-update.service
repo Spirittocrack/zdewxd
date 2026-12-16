@@ -1,0 +1,9 @@
+[Unit]
+Description=Deploy the latest hivedex GitHub release
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%h/hivedex-deploy/env
+ExecStart=%h/hivedex/deploy/hivedex-update.sh
+TimeoutStartSec=5400

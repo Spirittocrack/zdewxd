@@ -1,0 +1,5 @@
+# Authorized SSH release-signing keys for HiveDEX Git tags (`git tag -s vX.Y.Z`).
+# Operators using deploy/hivedex-update.sh should copy this file OUTSIDE the repo
+# to ~/hivedex-deploy/allowed_signers (and verify the fingerprint out-of-band) so a
+# compromised repository cannot modify the trusted signer list.
+thetreasuregnome@gmail.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO1Tkc7LSOWsKCP8TLrRMB0opIqgMoSu5sq3AjMYrTaM

@@ -1,0 +1,75 @@
+# HiveDEX Multi-Token Rust Market Maker (`hivedex-mm`) Configuration
+# Hot-reloads automatically whenever saved — add new markets without restarting!
+# Copy to `mm.toml` and set `MM_CONFIG=/mm-config/mm.toml` (or pass `--config ./mm.toml`).
+#
+# Active key: pass it ONLY via the `MM_ACTIVE_KEY` env var (e.g. a 0600 env file read by docker compose /
+# systemd `EnvironmentFile=`). Never use `--active-key` on the command line (visible in `ps` and shell history),
+# and never put it in this file.
+
+[defaults]
+# Number of Bid & Ask ladder levels per token (1..=20; default 10 spans 1% -> 20% smoothly)
+ladder_levels = 10
+
+# Innermost rung half-spread in basis points (100 = 1.00%)
+min_spread_bps = 100
+
+# Outermost rung distance from fair price in basis points (2000 = 20.00%)
+max_range_bps = 2000
+
+# Dynamic spread ceiling during high volatility / high one-sided trade velocity (1000 = 10.00%)
+max_spread_bps = 1000
+
+# Depth weight curve exponent across rungs (1.0 = flat; 1.5 = deeper liquidity on outer levels)
+size_curve_power = 0.8
+
+# Avellaneda-Stoikov inventory skew ceiling (+/-4.00% reservation shift as inventory tilts)
+inventory_skew_bps = 400
+
+# Price drift threshold before cancelling & reposting on-chain Ask rungs (150 = 1.50%)
+reprice_drift_bps = 150
+
+# Rolling velocity & circuit-breaker measurement window (900s = 15 minutes)
+velocity_window_secs = 900
+circuit_cooldown_secs = 300
+
+# Global per-fill & per-market daily HIVE risk caps
+max_single_buy_hive = "25.000"
+daily_buy_cap_hive = "100.000"
+
+# ----------------------------------------------------------------------------
+# Curated Token Markets (each market has a STRICTLY ISOLATED HIVE budget!)
+# A dump on Token A can NEVER touch the HIVE budgeted for Token B.
+# ----------------------------------------------------------------------------
+
+[[markets]]
+symbol = "PIZZA"
+enabled = true
+initial_price_hive = 0.001     # Starting mid price (HIVE per 1 PIZZA)
+hive_budget = "25.000"         # Max 25 HIVE risked on PIZZA bids
+token_budget = "25000"         # Spread up to 25,000 PIZZA across 10 Ask rungs
+circuit_breaker_15m_hive = "12.500"  # Pause buys for 5m if >12.5 HIVE dumped in 15m
+post_ask_ladder = true
+post_bid_ladder = true
+
+# Optional HP-Delegation Fair Launch adaptive pricing:
+# Dynamically updates fair price every poll cycle from live delegated HP,
+# exact curve daily emissions, circulating supply, and remaining HIVE budget.
+# [[markets]]
+# symbol = "SWAP"
+# enabled = true
+# initial_price_hive = 0.0002
+# hive_budget = "500.000"
+# token_budget = "10000000"
+# hp_adaptive_floor = true
+# hp_curation_apr_bps = 800        # 8.00% estimated HP curation APR
+# hp_floor_discount_ratio = 0.50   # Bid at 50% of curation value (capital-preserving)
+# min_price_hive = 0.0002          # Floor when 0 HP is delegated
+# max_price_hive = 0.050           # Optional upper cap (0 = disabled)
+
+# ----------------------------------------------------------------------------
+# TWAP Buyback worker (configured by env vars, not by this file)
+# ----------------------------------------------------------------------------
+# The buyback only buys when >= 4 valid 1h candles exist and the newest is < ~3h old, and pays at most
+# min(median close, VWAP) * (1 + MM_BUYBACK_MAX_PREMIUM_BPS). Thin markets can still be wash-traded, so:
+# MM_BUYBACK_MAX_PRICE_HIVE=0.050      # Optional hard ceiling in HIVE per whole token (empty/0 = none; recommended)
+# MM_BUYBACK_DAILY_CAP_HIVE=100.000    # Max HIVE committed to buyback claims per UTC day incl. lock fees (0 = unlimited)

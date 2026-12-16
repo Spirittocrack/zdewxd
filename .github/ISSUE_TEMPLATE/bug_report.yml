@@ -1,0 +1,69 @@
+name: Bug Report
+description: Report a bug in the HiveDEX engine, RPC/WebSocket server, or bots
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security notice:** If this bug could affect funds, consensus integrity, or bot signing, do **not** open a public issue. Use [Private Vulnerability Reporting](https://github.com/CryptoGnome/hivedex/security/advisories/new) instead.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - "Engine / Executor (crates/engine)"
+        - "Protocol / Schema (crates/protocol)"
+        - "HTTP / WebSocket API (crates/api)"
+        - "Node Binary / Docker (crates/node)"
+        - "Market Maker / Buyback Bot (crates/mm)"
+        - "Hive L1 RPC Client (crates/hive-rpc)"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear, concise summary of the bug and what you expected instead.
+    validations:
+      required: true
+
+  - type: input
+    id: context
+    attributes:
+      label: Block / Transaction / Commit SHA (if applicable)
+      placeholder: "e.g. block 112550123, tx 084e32..., commit b8142e8"
+    validations:
+      required: false
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or `/v1/status` Output
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-flight Checklist
+      options:
+        - label: This is NOT a security vulnerability (security issues belong in Private Security Advisories).
+          required: true
+        - label: I searched existing issues and this is not a duplicate.
+          required: true

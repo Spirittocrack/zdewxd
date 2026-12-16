@@ -1,0 +1,40 @@
+name: Node Operator Issue
+description: Report sync stalls, state-root mismatches, or RPC deployment issues
+title: "[Node]: "
+labels: ["node-operator"]
+body:
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment Method
+      options:
+        - "Docker Compose"
+        - "Native Cargo binary"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `GET /v1/status`
+      description: Paste JSON from your node's `/v1/status` endpoint (redact any private hostnames if needed).
+      render: json
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Recent Node Logs
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional Details
+      description: OS/arch, upstream Hive RPC URL(s), genesis block env var, and whether `state_root` matches `https://rpc.hive-swap.com/v1/status`.
+    validations:
+      required: false
